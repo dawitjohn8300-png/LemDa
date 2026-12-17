@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LemDa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1877f2">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#1877f2;--blue-d:#0f5fd0;--bg:#f0f2f5;--white:#fff;--ink:#1c1e21;--dim:#65676b;--err:#d93025;--line:#dddfe2}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+
+/* ---------- Login ---------- */
+/* Put a photo named login-bg.jpg next to index.html. If it is missing, the blue gradient shows. */
+#auth{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(160deg,rgba(24,119,242,.78),rgba(8,45,110,.88)),url(login-bg.jpg) center/cover no-repeat,var(--blue)}
+.card{width:min(100%,380px);background:var(--white);border-radius:18px;padding:28px 22px 22px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.logo{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:2rem;font-weight:800}
+.card h1{font-size:2.2rem;letter-spacing:-1px;color:var(--blue)}
+.card p{color:var(--dim);margin-top:-6px}
+.card input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;outline:none;color:var(--ink)}
+.card input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(24,119,242,.15)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;cursor:pointer}
+.btn:active{background:var(--blue-d)}
+.link{background:none;border:0;color:var(--blue);cursor:pointer;padding:6px;font-weight:600}
+#err{color:var(--err);min-height:1.2em;font-size:.9rem;text-transform:capitalize}
+
+/* ---------- Chat ---------- */
+#app{display:none;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:6px;background:var(--blue);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:2}
+.av{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:none}
+header .t{flex:1;font-weight:700;font-size:1.05rem;margin-left:4px;min-width:0}
+header .t small{display:block;font-weight:400;opacity:.85;font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{background:none;border:0;font-size:1.3rem;padding:8px;cursor:pointer;border-radius:50%;line-height:1}
+header .ic:active{background:rgba(255,255,255,.22)}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 12px;border-radius:18px;background:var(--white);color:var(--ink);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.m.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px}
+.m:not(.me){align-self:flex-start;border-bottom-left-radius:5px}
+.m small{display:block;font-size:.66rem;opacity:.65;margin-top:3px;text-align:right}
+.m a{color:inherit;font-weight:700}
+.m img,.m video{display:block;max-width:100%;width:260px;border-radius:12px;margin-bottom:4px;background:#000}
+.m img{cursor:zoom-in;background:#ddd}
+.m audio{display:block;width:230px;max-width:100%;margin-bottom:4px}
+.file{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;padding:2px 0}
+.file span:first-child{font-size:1.5rem}
+#empty{margin:auto;color:var(--dim);text-align:center}
+#status{display:none;background:#e7f0fe;color:var(--blue-d);font-size:.85rem;padding:6px 14px;text-align:center}
+#status.bad{background:#fdecea;color:var(--err)}
+form{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--white);border-top:1px solid var(--line)}
+form .ic{color:var(--blue);flex:none}
+form .ic:active{background:#e7f0fe}
+#mic.on{background:var(--err);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+form input{flex:1;min-width:0;background:var(--bg);border:0;border-radius:22px;padding:12px 16px;outline:none}
+form .send{background:var(--blue);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:1.15rem;cursor:pointer;flex:none}
+form .send:active{background:var(--blue-d)}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="card">
+    <div class="logo">L</div>
+    <h1>LemDa</h1>
+    <p>Just us two.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <div id="err"></div>
+    <button class="btn" id="go">Log in</button>
+    <button class="link" id="swap">No account? Sign up</button>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="av">L</div>
+    <div class="t">LemDa<small id="me"></small></div>
+    <button class="ic" id="aud" title="Voice call">📞</button>
+    <button class="ic" id="vid" title="Video call">🎥</button>
+    <button class="ic" id="out" title="Log out">⎋</button>
+  </header>
+  <div id="msgs"><div id="empty">No messages yet. Say hi 👋</div></div>
+  <div id="status"></div>
+  <form id="f">
+    <input id="file" type="file" hidden>
+    <button class="ic" type="button" id="att" title="Send photo, video, audio or file">📎</button>
+    <button class="ic" type="button" id="mic" title="Record voice note">🎤</button>
+    <input id="txt" placeholder="Message" autocomplete="off">
+    <button class="send" type="submit" title="Send">➤</button>
+  </form>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBIg3V297aNRwFlwKnZplOO4jbJqFj3IOM",
+  authDomain: "lemda-b5730.firebaseapp.com",
+  projectId: "lemda-b5730",
+  storageBucket: "lemda-b5730.firebasestorage.app",
+  messagingSenderId: "318673993654",
+  appId: "1:318673993654:web:287261933a5fe1adc2cb17"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+// Change this to any long random text so nobody else can guess your call room
+const CALL_ROOM = "LemDa-b5730-call-room";
+
+// ---- Cloudinary (free, no card) for photos, video, audio and files ----
+// 1) Make a free account at cloudinary.com  2) Copy your "Cloud name"
+// 3) Settings > Upload > Add upload preset > Signing mode: Unsigned > copy its name
+const CLOUD_NAME = "ugkq8jjw";
+const UPLOAD_PRESET = "l0ugviwl";
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const $ = id => document.getElementById(id);
+let signup = false, unsub = null, statusTimer = null;
+
+function status(msg, bad) {
+  const s = $("status");
+  clearTimeout(statusTimer);
+  if (!msg) { s.style.display = "none"; return; }
+  s.textContent = msg;
+  s.className = bad ? "bad" : "";
+  s.style.display = "block";
+  if (bad) statusTimer = setTimeout(() => status(""), 6000);
+}
+
+$("swap").onclick = () => {
+  signup = !signup;
+  $("go").textContent = signup ? "Sign up" : "Log in";
+  $("swap").textContent = signup ? "Have an account? Log in" : "No account? Sign up";
+  $("err").textContent = "";
+};
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  try {
+    const fn = signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+    await fn(auth, $("email").value.trim(), $("pass").value);
+  } catch (e) {
+    $("err").textContent = e.code.replace("auth/", "").replace(/-/g, " ");
+  }
+};
+
+$("out").onclick = () => signOut(auth);
+
+function fileNode(f) {
+  const wrap = document.createDocumentFragment();
+  if (f.kind === "image") {
+    const img = document.createElement("img");
+    img.src = f.url; img.alt = f.name || "photo"; img.loading = "lazy";
+    img.onclick = () => window.open(f.url, "_blank");
+    wrap.append(img);
+  } else if (f.kind === "video") {
+    const v = document.createElement("video");
+    v.src = f.url; v.controls = true; v.preload = "metadata"; v.playsInline = true;
+    wrap.append(v);
+  } else if (f.kind === "audio") {
+    const a = document.createElement("audio");
+    a.src = f.url; a.controls = true; a.preload = "metadata";
+    wrap.append(a);
+  } else {
+    const a = document.createElement("a");
+    a.className = "file"; a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    const i = document.createElement("span"); i.textContent = "📄";
+    const n = document.createElement("span"); n.textContent = f.name || "File";
+    a.append(i, n);
+    wrap.append(a);
+  }
+  return wrap;
+}
+
+onAuthStateChanged(auth, user => {
+  if (unsub) { unsub(); unsub = null; }
+  $("auth").style.display = user ? "none" : "flex";
+  $("app").style.display = user ? "flex" : "none";
+  if (!user) return;
+  $("me").textContent = user.email;
+  const q = query(collection(db, "messages"), orderBy("createdAt"), limit(300));
+  unsub = onSnapshot(q, snap => {
+    const box = $("msgs");
+    box.innerHTML = "";
+    if (snap.empty) box.innerHTML = '<div id="empty">No messages yet. Say hi 👋</div>';
+    snap.forEach(d => {
+      const m = d.data();
+      const el = document.createElement("div");
+      el.className = "m" + (m.uid === user.uid ? " me" : "");
+      if (m.file) el.append(fileNode(m.file));
+      if (m.call) {
+        const a = document.createElement("a");
+        a.href = m.call; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = m.text;
+        el.append(a);
+      } else if (m.text) {
+        el.append(document.createTextNode(m.text));
+      }
+      const t = document.createElement("small");
+      t.textContent = m.createdAt ? m.createdAt.toDate().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "…";
+      el.append(t);
+      box.append(el);
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+});
+
+async function send(text, call, file) {
+  const u = auth.currentUser;
+  if (!u || (!text && !file)) return;
+  const data = { text: text || "", uid: u.uid, email: u.email, createdAt: serverTimestamp() };
+  if (call) data.call = call;
+  if (file) data.file = file;
+  await addDoc(collection(db, "messages"), data);
+}
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const v = $("txt").value.trim();
+  $("txt").value = "";
+  send(v);
+};
+
+// ---- Send photo / video / audio / any file ----
+async function sendFile(file) {
+  if (CLOUD_NAME.startsWith("YOUR_") || UPLOAD_PRESET.startsWith("YOUR_")) {
+    status("Add your Cloudinary name and preset in index.html first.", true);
+    return;
+  }
+  const kind = file.type.startsWith("image/") ? "image"
+             : file.type.startsWith("video/") ? "video"
+             : file.type.startsWith("audio/") ? "audio" : "file";
+  status("Uploading " + (file.name || kind) + "…");
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", UPLOAD_PRESET);
+    const r = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/auto/upload", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error && j.error.message || "Upload failed");
+    await send("", null, { url: j.secure_url, kind, name: file.name || "" });
+    status("");
+  } catch (e) {
+    status("Upload failed: " + e.message, true);
+  }
+}
+
+$("att").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) await sendFile(f);
+};
+
+// ---- Voice note (tap mic to start, tap again to send) ----
+let rec = null, chunks = [];
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    const r = new MediaRecorder(stream);
+    rec = r;
+    r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const type = r.mimeType || "audio/webm";
+      rec = null;
+      $("mic").classList.remove("on");
+      status("");
+      const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+      await sendFile(new File([new Blob(chunks, { type })], "voice-note." + ext, { type }));
+    };
+    r.start();
+    $("mic").classList.add("on");
+    status("Recording… tap 🎤 again to send");
+  } catch (e) {
+    status("Microphone blocked. Allow microphone access and try again.", true);
+  }
+};
+
+function startCall(video) {
+  const url = "https://meet.jit.si/" + CALL_ROOM + "#config.startWithVideoMuted=" + (video ? "false" : "true");
+  window.open(url, "_blank");
+  send((video ? "🎥 Video" : "📞 Voice") + " call started. Tap to join", url);
+}
+$("aud").onclick = () => startCall(false);
+$("vid").onclick = () => startCall(true);
+</script>
+</body>
+</html>
