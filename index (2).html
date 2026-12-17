@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LemDa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1877f2">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#1877f2;--blue-d:#0f5fd0;--bg:#f0f2f5;--white:#fff;--ink:#1c1e21;--dim:#65676b;--err:#d93025;--line:#dddfe2}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+
+/* ---------- Login ---------- */
+/* Put a photo named login-bg.jpg next to index.html. If it is missing, the blue gradient shows. */
+#auth{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(160deg,rgba(24,119,242,.78),rgba(8,45,110,.88)),url(login-bg.jpg) center/cover no-repeat,var(--blue)}
+.card{width:min(100%,380px);background:var(--white);border-radius:18px;padding:28px 22px 22px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.logo{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:2rem;font-weight:800}
+.card h1{font-size:2.2rem;letter-spacing:-1px;color:var(--blue)}
+.card p{color:var(--dim);margin-top:-6px}
+.card input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;outline:none;color:var(--ink)}
+.card input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(24,119,242,.15)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;cursor:pointer}
+.btn:active{background:var(--blue-d)}
+.btn.alt{background:var(--bg);color:var(--ink)}
+.link{background:none;border:0;color:var(--blue);cursor:pointer;padding:6px;font-weight:600}
+#err{color:var(--err);min-height:1.2em;font-size:.9rem;text-transform:capitalize}
+#name{display:none}
+
+/* ---------- Chat ---------- */
+#app{display:none;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:6px;background:var(--blue);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:2}
+.av{width:40px;height:40px;border-radius:50%;background:#fff center/cover no-repeat;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:none;overflow:hidden}
+.av.sm{width:28px;height:28px;font-size:.85rem}
+.av.big{width:96px;height:96px;font-size:2.6rem;background-color:var(--blue);color:#fff}
+header .t{flex:1;font-weight:700;font-size:1.05rem;margin-left:4px;min-width:0}
+header .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .t small{display:block;font-weight:400;opacity:.9;font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1em}
+.ic{background:none;border:0;font-size:1.3rem;padding:8px;cursor:pointer;border-radius:50%;line-height:1}
+header .ic:active{background:rgba(255,255,255,.22)}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:flex-end;gap:6px;max-width:86%}
+.row.me{align-self:flex-end}
+.row:not(.me){align-self:flex-start}
+.m{min-width:0;max-width:100%;padding:8px 12px;border-radius:18px;background:var(--white);color:var(--ink);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.m.me{background:var(--blue);color:#fff;border-bottom-right-radius:5px}
+.m:not(.me){border-bottom-left-radius:5px}
+.m small{display:block;font-size:.66rem;opacity:.65;margin-top:3px;text-align:right}
+.m a{color:inherit;font-weight:700}
+.m img,.m video{display:block;max-width:100%;width:260px;border-radius:12px;margin-bottom:4px;background:#000}
+.m img{cursor:zoom-in;background:#ddd}
+.m audio{display:block;width:230px;max-width:100%;margin-bottom:4px}
+.file{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;padding:2px 0}
+.file span:first-child{font-size:1.5rem}
+#empty{margin:auto;color:var(--dim);text-align:center}
+#status{display:none;background:#e7f0fe;color:var(--blue-d);font-size:.85rem;padding:6px 14px;text-align:center}
+#status.bad{background:#fdecea;color:var(--err)}
+form{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--white);border-top:1px solid var(--line)}
+form .ic{color:var(--blue);flex:none}
+form .ic:active{background:#e7f0fe}
+#mic.on{background:var(--err);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+form input{flex:1;min-width:0;background:var(--bg);border:0;border-radius:22px;padding:12px 16px;outline:none}
+form .send{background:var(--blue);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:1.15rem;cursor:pointer;flex:none}
+form .send:active{background:var(--blue-d)}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+
+/* ---------- Profile sheet ---------- */
+#prof{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;align-items:center;justify-content:center;padding:20px}
+#prof .card{gap:14px}
+#prof .card h2{color:var(--ink)}
+#pchange{margin:0 auto}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="card">
+    <div class="logo">L</div>
+    <h1>LemDa</h1>
+    <p>Just us two.</p>
+    <input id="name" type="text" placeholder="Your name" maxlength="30" autocomplete="name">
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <div id="err"></div>
+    <button class="btn" id="go">Log in</button>
+    <button class="link" id="swap">No account? Sign up</button>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="av" id="hav">L</div>
+    <div class="t"><span id="hname">LemDa</span><small id="sub"></small></div>
+    <button class="ic" id="aud" title="Voice call">📞</button>
+    <button class="ic" id="vid" title="Video call">🎥</button>
+    <button class="ic" id="prf" title="My profile">👤</button>
+    <button class="ic" id="out" title="Log out">⎋</button>
+  </header>
+  <div id="msgs"><div id="empty">No messages yet. Say hi 👋</div></div>
+  <div id="status"></div>
+  <form id="f">
+    <input id="file" type="file" hidden>
+    <button class="ic" type="button" id="att" title="Send photo, video, audio or file">📎</button>
+    <button class="ic" type="button" id="mic" title="Record voice note">🎤</button>
+    <input id="txt" placeholder="Message" autocomplete="off">
+    <button class="send" type="submit" title="Send">➤</button>
+  </form>
+</div>
+
+<div id="prof">
+  <div class="card">
+    <h2>My profile</h2>
+    <div class="av big" id="pav">L</div>
+    <input id="pfile" type="file" accept="image/*" hidden>
+    <button class="link" id="pchange" type="button">Change photo</button>
+    <input id="pname" type="text" placeholder="Your name" maxlength="30">
+    <div id="perr" style="color:var(--err);min-height:1.2em;font-size:.9rem"></div>
+    <button class="btn" id="psave" type="button">Save</button>
+    <button class="btn alt" id="pcancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getDatabase, ref, onValue, set, remove, onDisconnect, serverTimestamp as rtTime } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBIg3V297aNRwFlwKnZplOO4jbJqFj3IOM",
+  authDomain: "lemda-b5730.firebaseapp.com",
+  projectId: "lemda-b5730",
+  // IMPORTANT: paste the exact URL shown at the top of Firebase Console > Realtime Database > Data
+  databaseURL: "https://lemda-b5730-default-rtdb.firebaseio.com",
+  storageBucket: "lemda-b5730.firebasestorage.app",
+  messagingSenderId: "318673993654",
+  appId: "1:318673993654:web:287261933a5fe1adc2cb17"
+});
+const auth = getAuth(app), db = getFirestore(app), rtdb = getDatabase(app);
+
+// Change this to any long random text so nobody else can guess your call room
+const CALL_ROOM = "LemDa-b5730-call-room";
+
+// ---- Cloudinary (free, no card) for photos, video, audio and files ----
+const CLOUD_NAME = "ugkq8jjw";
+const UPLOAD_PRESET = "l0ugviwl";
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const $ = id => document.getElementById(id);
+let signup = false, offs = [], statusTimer = null;
+let users = {}, statusAll = {}, typingAll = {}, msgDocs = [], askedName = false;
+
+function status(msg, bad) {
+  const s = $("status");
+  clearTimeout(statusTimer);
+  if (!msg) { s.style.display = "none"; return; }
+  s.textContent = msg;
+  s.className = bad ? "bad" : "";
+  s.style.display = "block";
+  if (bad) statusTimer = setTimeout(() => status(""), 6000);
+}
+
+// ---------- names, avatars ----------
+function nameOf(uid, email) {
+  const u = users[uid];
+  if (u && u.name) return u.name;
+  return email ? email.split("@")[0] : "User";
+}
+function setAv(el, uid, email, photoOverride) {
+  const u = users[uid] || {};
+  const photo = photoOverride !== undefined ? photoOverride : u.photoURL;
+  if (photo) {
+    el.style.backgroundImage = "url(" + JSON.stringify(photo) + ")";
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "";
+    el.textContent = nameOf(uid, email).charAt(0).toUpperCase();
+  }
+}
+function otherUid() {
+  const me = auth.currentUser && auth.currentUser.uid;
+  return Object.keys(users).find(id => id !== me) || null;
+}
+function fmtLastSeen(ts) {
+  const d = new Date(ts), now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return "last seen today at " + time;
+  if (diff === 1) return "last seen yesterday at " + time;
+  return "last seen " + d.toLocaleDateString([], { day: "numeric", month: "short" }) + " at " + time;
+}
+function renderHeader() {
+  const o = otherUid();
+  if (!o) { $("hname").textContent = "LemDa"; $("hav").style.backgroundImage = ""; $("hav").textContent = "L"; $("sub").textContent = ""; return; }
+  $("hname").textContent = nameOf(o);
+  setAv($("hav"), o);
+  const t = typingAll[o], s = statusAll[o];
+  let line = "";
+  if (t === "typing") line = "typing…";
+  else if (t === "recording") line = "recording audio…";
+  else if (s && s.online) line = "online";
+  else if (s && s.lastSeen) line = fmtLastSeen(s.lastSeen);
+  $("sub").textContent = line;
+}
+
+// ---------- auth UI ----------
+$("swap").onclick = () => {
+  signup = !signup;
+  $("go").textContent = signup ? "Sign up" : "Log in";
+  $("swap").textContent = signup ? "Have an account? Log in" : "No account? Sign up";
+  $("name").style.display = signup ? "block" : "none";
+  $("err").textContent = "";
+};
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  try {
+    if (signup) {
+      const nm = $("name").value.trim();
+      if (!nm) { $("err").textContent = "enter your name"; return; }
+      const cred = await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+      await setDoc(doc(db, "users", cred.user.uid), { name: nm, photoURL: "", email: cred.user.email }, { merge: true });
+    } else {
+      await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+    }
+  } catch (e) {
+    $("err").textContent = (e.code || e.message).replace("auth/", "").replace(/-/g, " ");
+  }
+};
+
+$("out").onclick = async () => {
+  const u = auth.currentUser;
+  if (u) {
+    try { await set(ref(rtdb, "status/" + u.uid), { online: false, lastSeen: rtTime() }); await remove(ref(rtdb, "typing/" + u.uid)); } catch (e) {}
+  }
+  signOut(auth);
+};
+
+// ---------- messages ----------
+function fileNode(f) {
+  const wrap = document.createDocumentFragment();
+  if (f.kind === "image") {
+    const img = document.createElement("img");
+    img.src = f.url; img.alt = f.name || "photo"; img.loading = "lazy";
+    img.onclick = () => window.open(f.url, "_blank");
+    wrap.append(img);
+  } else if (f.kind === "video") {
+    const v = document.createElement("video");
+    v.src = f.url; v.controls = true; v.preload = "metadata"; v.playsInline = true;
+    wrap.append(v);
+  } else if (f.kind === "audio") {
+    const a = document.createElement("audio");
+    a.src = f.url; a.controls = true; a.preload = "metadata";
+    wrap.append(a);
+  } else {
+    const a = document.createElement("a");
+    a.className = "file"; a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    const i = document.createElement("span"); i.textContent = "📄";
+    const n = document.createElement("span"); n.textContent = f.name || "File";
+    a.append(i, n);
+    wrap.append(a);
+  }
+  return wrap;
+}
+
+function renderMsgs() {
+  const user = auth.currentUser;
+  if (!user) return;
+  const box = $("msgs");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = "";
+  if (!msgDocs.length) box.innerHTML = '<div id="empty">No messages yet. Say hi 👋</div>';
+  msgDocs.forEach(m => {
+    const mine = m.uid === user.uid;
+    const row = document.createElement("div");
+    row.className = "row" + (mine ? " me" : "");
+    if (!mine) {
+      const av = document.createElement("div");
+      av.className = "av sm";
+      setAv(av, m.uid, m.email);
+      row.append(av);
+    }
+    const el = document.createElement("div");
+    el.className = "m" + (mine ? " me" : "");
+    if (m.file) el.append(fileNode(m.file));
+    if (m.call) {
+      const a = document.createElement("a");
+      a.href = m.call; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = m.text;
+      el.append(a);
+    } else if (m.text) {
+      el.append(document.createTextNode(m.text));
+    }
+    const t = document.createElement("small");
+    t.textContent = m.createdAt ? m.createdAt.toDate().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "…";
+    el.append(t);
+    row.append(el);
+    box.append(row);
+  });
+  if (nearBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = "1"; }
+}
+
+// ---------- presence + typing (Realtime Database) ----------
+function startPresence(uid) {
+  const sref = ref(rtdb, "status/" + uid);
+  const tref = ref(rtdb, "typing/" + uid);
+  const goOnline = () => set(sref, { online: true, lastSeen: rtTime() }).catch(() => {});
+  const goOffline = () => set(sref, { online: false, lastSeen: rtTime() }).catch(() => {});
+  offs.push(onValue(ref(rtdb, ".info/connected"), snap => {
+    if (snap.val() === false) return;
+    onDisconnect(tref).remove();
+    onDisconnect(sref).set({ online: false, lastSeen: rtTime() }).then(() => {
+      if (document.visibilityState === "visible") goOnline(); else goOffline();
+    }).catch(() => {});
+  }));
+  const vis = () => { if (!auth.currentUser) return; document.visibilityState === "visible" ? goOnline() : goOffline(); };
+  document.addEventListener("visibilitychange", vis);
+  offs.push(() => document.removeEventListener("visibilitychange", vis));
+  offs.push(onValue(ref(rtdb, "status"), s => { statusAll = s.val() || {}; renderHeader(); }));
+  offs.push(onValue(ref(rtdb, "typing"), s => { typingAll = s.val() || {}; renderHeader(); }));
+}
+
+let tState = null, tTimer = null;
+function setTyping(kind) {
+  const u = auth.currentUser;
+  if (!u) return;
+  clearTimeout(tTimer);
+  const tref = ref(rtdb, "typing/" + u.uid);
+  if (kind !== tState) {
+    tState = kind;
+    (kind ? set(tref, kind) : remove(tref)).catch(() => {});
+  }
+  if (kind === "typing") tTimer = setTimeout(() => setTyping(null), 2500);
+}
+$("txt").oninput = () => setTyping($("txt").value.trim() ? "typing" : null);
+
+// ---------- auth state ----------
+onAuthStateChanged(auth, user => {
+  offs.forEach(f => f()); offs = [];
+  users = {}; statusAll = {}; typingAll = {}; msgDocs = []; askedName = false; tState = null;
+  $("msgs").dataset.init = "";
+  $("auth").style.display = user ? "none" : "flex";
+  $("app").style.display = user ? "flex" : "none";
+  if (!user) return;
+
+  offs.push(onSnapshot(collection(db, "users"), snap => {
+    users = {};
+    snap.forEach(d => { users[d.id] = d.data(); });
+    renderHeader();
+    renderMsgs();
+    const mine = users[user.uid];
+    if (!askedName && (!mine || !mine.name)) { askedName = true; openProfile(true); }
+  }));
+
+  const q = query(collection(db, "messages"), orderBy("createdAt"), limit(300));
+  offs.push(onSnapshot(q, snap => {
+    msgDocs = [];
+    snap.forEach(d => msgDocs.push(d.data()));
+    renderMsgs();
+  }));
+
+  startPresence(user.uid);
+});
+
+async function send(text, call, file) {
+  const u = auth.currentUser;
+  if (!u || (!text && !file)) return;
+  const data = { text: text || "", uid: u.uid, email: u.email, createdAt: serverTimestamp() };
+  if (call) data.call = call;
+  if (file) data.file = file;
+  await addDoc(collection(db, "messages"), data);
+}
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const v = $("txt").value.trim();
+  $("txt").value = "";
+  setTyping(null);
+  send(v);
+};
+
+// ---------- uploads ----------
+async function uploadToCloud(file) {
+  if (CLOUD_NAME.startsWith("YOUR_") || UPLOAD_PRESET.startsWith("YOUR_")) throw new Error("Add your Cloudinary name and preset in index.html first.");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", UPLOAD_PRESET);
+  const r = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/auto/upload", { method: "POST", body: fd });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error && j.error.message || "Upload failed");
+  return j.secure_url;
+}
+
+async function sendFile(file) {
+  const kind = file.type.startsWith("image/") ? "image"
+             : file.type.startsWith("video/") ? "video"
+             : file.type.startsWith("audio/") ? "audio" : "file";
+  status("Uploading " + (file.name || kind) + "…");
+  try {
+    const url = await uploadToCloud(file);
+    await send("", null, { url, kind, name: file.name || "" });
+    status("");
+  } catch (e) {
+    status("Upload failed: " + e.message, true);
+  }
+}
+
+$("att").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) await sendFile(f);
+};
+
+// ---- Voice note (tap mic to start, tap again to send) ----
+let rec = null, chunks = [];
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    const r = new MediaRecorder(stream);
+    rec = r;
+    r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const type = r.mimeType || "audio/webm";
+      rec = null;
+      setTyping(null);
+      $("mic").classList.remove("on");
+      status("");
+      const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+      await sendFile(new File([new Blob(chunks, { type })], "voice-note." + ext, { type }));
+    };
+    r.start();
+    setTyping("recording");
+    $("mic").classList.add("on");
+    status("Recording… tap 🎤 again to send");
+  } catch (e) {
+    status("Microphone blocked. Allow microphone access and try again.", true);
+  }
+};
+
+function startCall(video) {
+  const url = "https://meet.jit.si/" + CALL_ROOM + "#config.startWithVideoMuted=" + (video ? "false" : "true");
+  window.open(url, "_blank");
+  send((video ? "🎥 Video" : "📞 Voice") + " call started. Tap to join", url);
+}
+$("aud").onclick = () => startCall(false);
+$("vid").onclick = () => startCall(true);
+
+// ---------- profile ----------
+let pendingPhoto;
+function openProfile(firstTime) {
+  const u = auth.currentUser;
+  if (!u) return;
+  const me = users[u.uid] || {};
+  pendingPhoto = undefined;
+  $("pname").value = me.name || "";
+  $("perr").textContent = firstTime ? "Add your name so your friend sees it instead of your email." : "";
+  $("perr").style.color = firstTime ? "var(--dim)" : "var(--err)";
+  setAv($("pav"), u.uid, u.email);
+  if (!me.name) $("pav").textContent = ($("pname").value || u.email).charAt(0).toUpperCase();
+  $("prof").style.display = "flex";
+}
+$("prf").onclick = () => openProfile(false);
+$("pcancel").onclick = () => { $("prof").style.display = "none"; };
+$("pchange").onclick = () => $("pfile").click();
+$("pfile").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  $("perr").style.color = "var(--dim)";
+  $("perr").textContent = "Uploading photo…";
+  try {
+    pendingPhoto = await uploadToCloud(f);
+    setAv($("pav"), auth.currentUser.uid, auth.currentUser.email, pendingPhoto);
+    $("perr").textContent = "Photo ready. Tap Save.";
+  } catch (err) {
+    $("perr").style.color = "var(--err)";
+    $("perr").textContent = "Upload failed: " + err.message;
+  }
+};
+$("psave").onclick = async () => {
+  const u = auth.currentUser;
+  const nm = $("pname").value.trim();
+  $("perr").style.color = "var(--err)";
+  if (!nm) { $("perr").textContent = "Enter your name."; return; }
+  const data = { name: nm, email: u.email };
+  if (pendingPhoto !== undefined) data.photoURL = pendingPhoto;
+  try {
+    await setDoc(doc(db, "users", u.uid), data, { merge: true });
+    $("prof").style.display = "none";
+  } catch (e) {
+    $("perr").textContent = "Could not save: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
