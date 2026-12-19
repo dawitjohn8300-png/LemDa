@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LemDa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1877f2">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#1877f2;--blue-d:#0d5bd6;--sky:#3b9bff;
+  --bg:#e8eef7;--dots:rgba(24,119,242,.08);
+  --surface:#fff;--field:#f0f3f8;
+  --ink:#16202e;--dim:#65738a;--err:#d93025;--line:#dde3ec;
+  --bub-in:#fff;--bub-in-ink:#16202e;
+  --shadow:0 1px 2px rgba(16,40,80,.10),0 3px 10px rgba(16,40,80,.07);
+  --soft:#e7f0fe;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1621;--dots:rgba(120,170,255,.06);--surface:#17212f;--field:#223045;--ink:#e8edf5;--dim:#8d9bb0;--line:#2a3a50;--bub-in:#1f2c3f;--bub-in-ink:#e8edf5;--shadow:0 1px 2px rgba(0,0,0,.45);--soft:#1d2d46}
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+/* ---------- Icons ---------- */
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.fill{fill:currentColor;stroke:none}
+
+/* ---------- Login ---------- */
+/* Put a photo named login-bg.jpg next to index.html. If it is missing, the blue gradient shows. */
+#auth{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(160deg,rgba(24,119,242,.78),rgba(8,45,110,.9)),url(login-bg.jpg) center/cover no-repeat,var(--blue)}
+.card{width:min(100%,380px);background:var(--surface);border-radius:24px;padding:30px 22px 22px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.logo{width:72px;height:72px;margin:-62px auto 4px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--blue-d));color:#fff;display:grid;place-items:center;border:4px solid var(--surface);box-shadow:0 8px 20px rgba(24,119,242,.45)}
+.logo .i{width:32px;height:32px}
+.card h1{font-size:2.2rem;font-weight:800;letter-spacing:-1.2px;color:var(--blue);line-height:1}
+.card p{color:var(--dim);margin-top:-4px;font-size:.95rem}
+.card input{background:var(--field);border:1.5px solid transparent;border-radius:14px;padding:14px 16px;outline:none;color:var(--ink)}
+.card input::placeholder{color:var(--dim)}
+.card input:focus{border-color:var(--blue);background:var(--surface);box-shadow:0 0 0 4px rgba(24,119,242,.15)}
+.btn{background:linear-gradient(135deg,var(--sky),var(--blue-d));color:#fff;border:0;border-radius:14px;padding:14px;font-weight:700;box-shadow:0 6px 16px rgba(24,119,242,.35);transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn.alt{background:var(--field);color:var(--ink);box-shadow:none}
+.btn.out{background:transparent;color:var(--err);border:1.5px solid var(--line);box-shadow:none}
+.link{background:none;border:0;color:var(--blue);padding:6px;font-weight:600}
+#err{color:var(--err);min-height:1.2em;font-size:.9rem;text-transform:capitalize}
+#name{display:none}
+
+/* ---------- Chat ---------- */
+#app{display:none;flex-direction:column;height:100%;position:relative}
+header{display:flex;align-items:center;gap:4px;background:linear-gradient(135deg,#1f80ff,#0d5bd6);color:#fff;padding:10px 8px 10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 4px 18px rgba(13,91,214,.35);z-index:2}
+.av{width:42px;height:42px;border-radius:50%;background:#fff center/cover no-repeat;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:none;overflow:hidden}
+header .av{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.av.sm{width:30px;height:30px;font-size:.85rem;background-color:var(--soft)}
+.av.sm.ph{visibility:hidden}
+.av.big{width:104px;height:104px;font-size:2.8rem;background-color:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--soft),0 8px 20px rgba(24,119,242,.3)}
+header .t{flex:1;font-weight:700;font-size:1.05rem;margin-left:8px;min-width:0}
+header .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .t small{display:block;font-weight:500;opacity:.88;font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1em}
+.ic{background:none;border:0;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .15s}
+header .ic:active{background:rgba(255,255,255,.22)}
+
+#msgs{flex:1;overflow-y:auto;padding:12px 10px 14px;display:flex;flex-direction:column;gap:2px;
+  background-image:radial-gradient(var(--dots) 1.6px,transparent 1.6px);background-size:22px 22px;overscroll-behavior:contain}
+.day{align-self:center;margin:12px 0 6px;padding:4px 12px;border-radius:999px;background:var(--surface);color:var(--dim);font-size:.72rem;font-weight:600;box-shadow:var(--shadow)}
+.row{display:flex;align-items:flex-end;gap:6px;max-width:86%}
+.row.first{margin-top:8px}
+.row.me{align-self:flex-end}
+.row:not(.me){align-self:flex-start}
+.m{min-width:0;max-width:100%;padding:8px 12px 6px;border-radius:18px;background:var(--bub-in);color:var(--bub-in-ink);line-height:1.4;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:var(--shadow)}
+.m.me{background:linear-gradient(135deg,#2b8bff,#1260e0);color:#fff;box-shadow:0 2px 8px rgba(24,119,242,.35)}
+.row.me .m{border-bottom-right-radius:6px}
+.row.me:not(.first) .m{border-top-right-radius:6px}
+.row.me.last .m{border-bottom-right-radius:3px}
+.row:not(.me) .m{border-bottom-left-radius:6px}
+.row:not(.me):not(.first) .m{border-top-left-radius:6px}
+.row:not(.me).last .m{border-bottom-left-radius:3px}
+.m small{display:block;font-size:.66rem;opacity:.6;margin-top:2px;text-align:right;white-space:nowrap}
+.m.me small{opacity:.8}
+.m a{color:inherit;font-weight:700}
+.m.media{padding:4px 4px 4px}
+.m.media small{padding:0 8px 2px}
+.m img,.m video{display:block;max-width:100%;width:250px;border-radius:14px;margin-bottom:3px;background:#000}
+.m img{cursor:zoom-in;background:var(--field)}
+#empty{margin:auto;color:var(--dim);text-align:center;font-weight:500}
+
+/* voice note player */
+.m.voice{padding:10px 12px 6px}
+.aplay{display:flex;align-items:center;gap:10px;width:228px;max-width:100%}
+.pp{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;background:var(--blue);color:#fff;transition:transform .1s}
+.pp:active{transform:scale(.92)}
+.m.me .pp{background:rgba(255,255,255,.25)}
+.wv{flex:1;height:30px;display:flex;align-items:center;gap:2px;cursor:pointer;min-width:0}
+.wv span{flex:1;max-width:4px;min-width:2px;border-radius:2px;background:var(--blue);opacity:.3}
+.wv span.on{opacity:1}
+.m.me .wv span{background:#fff}
+.tm{font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums;min-width:32px;text-align:right;opacity:.8}
+
+/* call card */
+.m.callm{padding:8px 8px 4px}
+.callcard{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:230px}
+.cic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--blue)}
+.m.me .cic{background:rgba(255,255,255,.22);color:#fff}
+.ctx{flex:1;display:flex;flex-direction:column;min-width:0}
+.ctx b{font-weight:700}
+.ctx em{font-style:normal;font-size:.78rem;opacity:.7;font-weight:500}
+.join{background:var(--blue);color:#fff;border-radius:999px;padding:7px 14px;font-size:.82rem;font-weight:700}
+.m.me .join{background:#fff;color:var(--blue-d)}
+
+/* file card */
+.file{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;min-width:200px}
+.fic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--blue)}
+.m.me .fic{background:rgba(255,255,255,.22);color:#fff}
+.fnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* toast */
+#status{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 28px);background:#16202e;color:#fff;font-size:.85rem;font-weight:600;padding:10px 16px;border-radius:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:5}
+#status.bad{background:var(--err)}
+
+/* input bar */
+form{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:transparent}
+form .tool{background:var(--surface);color:var(--blue);box-shadow:var(--shadow);width:44px;height:44px}
+form .tool:active{background:var(--soft)}
+#mic.on{background:var(--err);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+#txt{flex:1;min-width:0;background:var(--surface);border:0;border-radius:24px;padding:13px 18px;outline:none;box-shadow:var(--shadow)}
+#txt::placeholder{color:var(--dim)}
+form .send{background:linear-gradient(135deg,var(--sky),var(--blue-d));color:#fff;border:0;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(24,119,242,.4);transition:transform .1s}
+form .send:active{transform:scale(.93)}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}#prof .card{animation:none}}
+
+/* ---------- Profile sheet ---------- */
+#prof{display:none;position:fixed;inset:0;background:rgba(8,20,40,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:10;align-items:center;justify-content:center;padding:20px}
+#prof .card{gap:12px;padding-top:26px;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+#prof .card h2{color:var(--ink);font-weight:800}
+.av.big{margin:0 auto}
+#pchange{margin:0 auto}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+</svg>
+
+<div id="auth">
+  <div class="card">
+    <div class="logo"><svg class="i"><use href="#i-chat"/></svg></div>
+    <h1>LemDa</h1>
+    <p>Just us two.</p>
+    <input id="name" type="text" placeholder="Your name" maxlength="30" autocomplete="name">
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <div id="err"></div>
+    <button class="btn" id="go">Log in</button>
+    <button class="link" id="swap">No account? Sign up</button>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="av" id="hav">L</div>
+    <div class="t"><span id="hname">LemDa</span><small id="sub"></small></div>
+    <button class="ic" id="aud" title="Voice call" aria-label="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
+    <button class="ic" id="vid" title="Video call" aria-label="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+    <button class="ic" id="prf" title="My profile" aria-label="My profile"><svg class="i"><use href="#i-user"/></svg></button>
+  </header>
+  <div id="msgs"><div id="empty">No messages yet. Say hi 👋</div></div>
+  <div id="status"></div>
+  <form id="f">
+    <input id="file" type="file" hidden>
+    <button class="ic tool" type="button" id="att" title="Send photo, video, audio or file" aria-label="Attach"><svg class="i"><use href="#i-clip"/></svg></button>
+    <button class="ic tool" type="button" id="mic" title="Record voice note" aria-label="Record voice note"><svg class="i"><use href="#i-mic"/></svg></button>
+    <input id="txt" placeholder="Message" autocomplete="off">
+    <button class="send" type="submit" title="Send" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
+  </form>
+</div>
+
+<div id="prof">
+  <div class="card">
+    <h2>My profile</h2>
+    <div class="av big" id="pav">L</div>
+    <input id="pfile" type="file" accept="image/*" hidden>
+    <button class="link" id="pchange" type="button">Change photo</button>
+    <input id="pname" type="text" placeholder="Your name" maxlength="30">
+    <div id="perr" style="color:var(--err);min-height:1.2em;font-size:.9rem"></div>
+    <button class="btn" id="psave" type="button">Save</button>
+    <button class="btn alt" id="pcancel" type="button">Cancel</button>
+    <button class="btn out" id="out" type="button">Log out</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getDatabase, ref, onValue, set, remove, onDisconnect, serverTimestamp as rtTime } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBIg3V297aNRwFlwKnZplOO4jbJqFj3IOM",
+  authDomain: "lemda-b5730.firebaseapp.com",
+  projectId: "lemda-b5730",
+  // IMPORTANT: paste the exact URL shown at the top of Firebase Console > Realtime Database > Data
+  databaseURL: "https://lemda-b5730-default-rtdb.firebaseio.com",
+  storageBucket: "lemda-b5730.firebasestorage.app",
+  messagingSenderId: "318673993654",
+  appId: "1:318673993654:web:287261933a5fe1adc2cb17"
+});
+const auth = getAuth(app), db = getFirestore(app), rtdb = getDatabase(app);
+
+// Change this to any long random text so nobody else can guess your call room
+const CALL_ROOM = "LemDa-b5730-call-room";
+
+// ---- Cloudinary (free, no card) for photos, video, audio and files ----
+const CLOUD_NAME = "ugkq8jjw";
+const UPLOAD_PRESET = "l0ugviwl";
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const $ = id => document.getElementById(id);
+let signup = false, offs = [], statusTimer = null;
+let users = {}, statusAll = {}, typingAll = {}, msgDocs = [], askedName = false;
+
+const icon = (n, cls) => '<svg class="i' + (cls ? " " + cls : "") + '"><use href="#i-' + n + '"/></svg>';
+
+function status(msg, bad) {
+  const s = $("status");
+  clearTimeout(statusTimer);
+  if (!msg) { s.style.display = "none"; return; }
+  s.textContent = msg;
+  s.className = bad ? "bad" : "";
+  s.style.display = "block";
+  if (bad) statusTimer = setTimeout(() => status(""), 6000);
+}
+
+// ---------- names, avatars ----------
+function nameOf(uid, email) {
+  const u = users[uid];
+  if (u && u.name) return u.name;
+  return email ? email.split("@")[0] : "User";
+}
+function setAv(el, uid, email, photoOverride) {
+  const u = users[uid] || {};
+  const photo = photoOverride !== undefined ? photoOverride : u.photoURL;
+  if (photo) {
+    el.style.backgroundImage = "url(" + JSON.stringify(photo) + ")";
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "";
+    el.textContent = nameOf(uid, email).charAt(0).toUpperCase();
+  }
+}
+function otherUid() {
+  const me = auth.currentUser && auth.currentUser.uid;
+  return Object.keys(users).find(id => id !== me) || null;
+}
+// Shorter wording so it fits in the header
+function fmtLastSeen(ts) {
+  const d = new Date(ts), now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return "last seen " + time;
+  if (diff === 1) return "last seen yesterday " + time;
+  return "last seen " + d.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+function renderHeader() {
+  const o = otherUid();
+  if (!o) { $("hname").textContent = "LemDa"; $("hav").style.backgroundImage = ""; $("hav").textContent = "L"; $("sub").textContent = ""; return; }
+  $("hname").textContent = nameOf(o);
+  setAv($("hav"), o);
+  const t = typingAll[o], s = statusAll[o];
+  let line = "";
+  if (t === "typing") line = "typing…";
+  else if (t === "recording") line = "recording audio…";
+  else if (s && s.online) line = "online";
+  else if (s && s.lastSeen) line = fmtLastSeen(s.lastSeen);
+  $("sub").textContent = line;
+}
+
+// ---------- auth UI ----------
+$("swap").onclick = () => {
+  signup = !signup;
+  $("go").textContent = signup ? "Sign up" : "Log in";
+  $("swap").textContent = signup ? "Have an account? Log in" : "No account? Sign up";
+  $("name").style.display = signup ? "block" : "none";
+  $("err").textContent = "";
+};
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  try {
+    if (signup) {
+      const nm = $("name").value.trim();
+      if (!nm) { $("err").textContent = "enter your name"; return; }
+      const cred = await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+      await setDoc(doc(db, "users", cred.user.uid), { name: nm, photoURL: "", email: cred.user.email }, { merge: true });
+    } else {
+      await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+    }
+  } catch (e) {
+    $("err").textContent = (e.code || e.message).replace("auth/", "").replace(/-/g, " ");
+  }
+};
+
+$("out").onclick = async () => {
+  $("prof").style.display = "none";
+  const u = auth.currentUser;
+  if (u) {
+    try { await set(ref(rtdb, "status/" + u.uid), { online: false, lastSeen: rtTime() }); await remove(ref(rtdb, "typing/" + u.uid)); } catch (e) {}
+  }
+  signOut(auth);
+};
+
+// ---------- voice note player ----------
+const BARS = 28;
+function waveHeights(seed) {
+  let h = 7;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0;
+  const out = [];
+  for (let i = 0; i < BARS; i++) { h = (h * 1103515245 + 12345) & 0x7fffffff; out.push(25 + (h % 75)); }
+  return out;
+}
+function fmtDur(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  s = Math.floor(s);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function audioNode(url) {
+  const box = document.createElement("div"); box.className = "aplay";
+  const a = document.createElement("audio"); a.src = url; a.preload = "metadata";
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "pp";
+  btn.setAttribute("aria-label", "Play voice note"); btn.innerHTML = icon("play", "fill");
+  const wv = document.createElement("div"); wv.className = "wv";
+  const bars = waveHeights(url).map(h => { const s = document.createElement("span"); s.style.height = h + "%"; wv.append(s); return s; });
+  const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = "0:00";
+  let dur = 0, probing = false;
+  const upd = () => {
+    const p = dur ? Math.min(1, a.currentTime / dur) : 0;
+    const n = Math.round(p * BARS);
+    bars.forEach((b, i) => b.classList.toggle("on", i < n));
+    tm.textContent = a.currentTime > 0 ? fmtDur(a.currentTime) : fmtDur(dur);
+  };
+  // recorded webm files often report an infinite length until they are seeked once
+  a.onloadedmetadata = () => {
+    if (a.duration === Infinity) { probing = true; a.currentTime = 1e101; }
+    else { dur = a.duration; upd(); }
+  };
+  a.ondurationchange = () => {
+    if (isFinite(a.duration) && a.duration > 0) {
+      dur = a.duration;
+      if (probing) { probing = false; a.currentTime = 0; }
+      upd();
+    }
+  };
+  a.ontimeupdate = upd;
+  a.onplay = () => { btn.innerHTML = icon("pause", "fill"); };
+  a.onpause = () => { btn.innerHTML = icon("play", "fill"); };
+  a.onended = () => { a.currentTime = 0; btn.innerHTML = icon("play", "fill"); upd(); };
+  btn.onclick = () => {
+    if (a.paused) {
+      document.querySelectorAll("audio").forEach(x => { if (x !== a) x.pause(); });
+      a.play().catch(() => {});
+    } else a.pause();
+  };
+  wv.onclick = e => {
+    if (!dur) return;
+    const r = wv.getBoundingClientRect();
+    a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur;
+    upd();
+  };
+  box.append(btn, wv, tm, a);
+  return box;
+}
+
+// ---------- messages ----------
+function fileNode(f) {
+  const wrap = document.createDocumentFragment();
+  if (f.kind === "image") {
+    const img = document.createElement("img");
+    img.src = f.url; img.alt = f.name || "photo"; img.loading = "lazy";
+    img.onclick = () => window.open(f.url, "_blank");
+    wrap.append(img);
+  } else if (f.kind === "video") {
+    const v = document.createElement("video");
+    v.src = f.url; v.controls = true; v.preload = "metadata"; v.playsInline = true;
+    wrap.append(v);
+  } else if (f.kind === "audio") {
+    wrap.append(audioNode(f.url));
+  } else {
+    const a = document.createElement("a");
+    a.className = "file"; a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    const i = document.createElement("span"); i.className = "fic"; i.innerHTML = icon("file");
+    const n = document.createElement("span"); n.className = "fnm"; n.textContent = f.name || "File";
+    a.append(i, n);
+    wrap.append(a);
+  }
+  return wrap;
+}
+
+function msgDate(m) { return m.createdAt ? m.createdAt.toDate() : new Date(); }
+function dayLabel(d) {
+  const now = new Date();
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+
+function renderMsgs() {
+  const user = auth.currentUser;
+  if (!user) return;
+  const box = $("msgs");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = "";
+  if (!msgDocs.length) box.innerHTML = '<div id="empty">No messages yet. Say hi 👋</div>';
+  let lastDay = "";
+  msgDocs.forEach((m, i) => {
+    const mine = m.uid === user.uid;
+    const dt = msgDate(m), dk = dt.toDateString();
+    if (dk !== lastDay) {
+      const sep = document.createElement("div");
+      sep.className = "day"; sep.textContent = dayLabel(dt);
+      box.append(sep);
+      lastDay = dk;
+    }
+    const prev = msgDocs[i - 1], next = msgDocs[i + 1];
+    const first = !(prev && prev.uid === m.uid && msgDate(prev).toDateString() === dk);
+    const last = !(next && next.uid === m.uid && msgDate(next).toDateString() === dk);
+
+    const row = document.createElement("div");
+    row.className = "row" + (mine ? " me" : "") + (first ? " first" : "") + (last ? " last" : "");
+    if (!mine) {
+      const av = document.createElement("div");
+      av.className = "av sm" + (last ? "" : " ph");
+      if (last) setAv(av, m.uid, m.email);
+      row.append(av);
+    }
+    const el = document.createElement("div");
+    el.className = "m" + (mine ? " me" : "");
+    if (m.file) {
+      el.append(fileNode(m.file));
+      if (m.file.kind === "image" || m.file.kind === "video") el.classList.add("media");
+      if (m.file.kind === "audio") el.classList.add("voice");
+    }
+    if (m.call) {
+      el.classList.add("callm");
+      const video = /video/i.test(m.text || "");
+      const a = document.createElement("a");
+      a.className = "callcard"; a.href = m.call; a.target = "_blank"; a.rel = "noopener";
+      const ic = document.createElement("span"); ic.className = "cic"; ic.innerHTML = icon(video ? "video" : "phone");
+      const tx = document.createElement("span"); tx.className = "ctx";
+      const b = document.createElement("b"); b.textContent = video ? "Video call" : "Voice call";
+      const s = document.createElement("em"); s.textContent = "Tap to join";
+      tx.append(b, s);
+      const j = document.createElement("span"); j.className = "join"; j.textContent = "Join";
+      a.append(ic, tx, j);
+      el.append(a);
+    } else if (m.text) {
+      el.append(document.createTextNode(m.text));
+    }
+    const t = document.createElement("small");
+    t.textContent = m.createdAt ? dt.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "…";
+    el.append(t);
+    row.append(el);
+    box.append(row);
+  });
+  if (nearBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = "1"; }
+}
+
+// ---------- presence + typing (Realtime Database) ----------
+function startPresence(uid) {
+  const sref = ref(rtdb, "status/" + uid);
+  const tref = ref(rtdb, "typing/" + uid);
+  const goOnline = () => set(sref, { online: true, lastSeen: rtTime() }).catch(() => {});
+  const goOffline = () => set(sref, { online: false, lastSeen: rtTime() }).catch(() => {});
+  offs.push(onValue(ref(rtdb, ".info/connected"), snap => {
+    if (snap.val() === false) return;
+    onDisconnect(tref).remove();
+    onDisconnect(sref).set({ online: false, lastSeen: rtTime() }).then(() => {
+      if (document.visibilityState === "visible") goOnline(); else goOffline();
+    }).catch(() => {});
+  }));
+  const vis = () => { if (!auth.currentUser) return; document.visibilityState === "visible" ? goOnline() : goOffline(); };
+  document.addEventListener("visibilitychange", vis);
+  offs.push(() => document.removeEventListener("visibilitychange", vis));
+  offs.push(onValue(ref(rtdb, "status"), s => { statusAll = s.val() || {}; renderHeader(); }));
+  offs.push(onValue(ref(rtdb, "typing"), s => { typingAll = s.val() || {}; renderHeader(); }));
+}
+
+let tState = null, tTimer = null;
+function setTyping(kind) {
+  const u = auth.currentUser;
+  if (!u) return;
+  clearTimeout(tTimer);
+  const tref = ref(rtdb, "typing/" + u.uid);
+  if (kind !== tState) {
+    tState = kind;
+    (kind ? set(tref, kind) : remove(tref)).catch(() => {});
+  }
+  if (kind === "typing") tTimer = setTimeout(() => setTyping(null), 2500);
+}
+$("txt").oninput = () => setTyping($("txt").value.trim() ? "typing" : null);
+
+// ---------- auth state ----------
+onAuthStateChanged(auth, user => {
+  offs.forEach(f => f()); offs = [];
+  users = {}; statusAll = {}; typingAll = {}; msgDocs = []; askedName = false; tState = null;
+  $("msgs").dataset.init = "";
+  $("auth").style.display = user ? "none" : "flex";
+  $("app").style.display = user ? "flex" : "none";
+  if (!user) return;
+
+  offs.push(onSnapshot(collection(db, "users"), snap => {
+    users = {};
+    snap.forEach(d => { users[d.id] = d.data(); });
+    renderHeader();
+    renderMsgs();
+    const mine = users[user.uid];
+    if (!askedName && (!mine || !mine.name)) { askedName = true; openProfile(true); }
+  }));
+
+  const q = query(collection(db, "messages"), orderBy("createdAt"), limit(300));
+  offs.push(onSnapshot(q, snap => {
+    msgDocs = [];
+    snap.forEach(d => msgDocs.push(d.data()));
+    renderMsgs();
+  }));
+
+  startPresence(user.uid);
+});
+
+async function send(text, call, file) {
+  const u = auth.currentUser;
+  if (!u || (!text && !file)) return;
+  const data = { text: text || "", uid: u.uid, email: u.email, createdAt: serverTimestamp() };
+  if (call) data.call = call;
+  if (file) data.file = file;
+  await addDoc(collection(db, "messages"), data);
+}
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const v = $("txt").value.trim();
+  $("txt").value = "";
+  setTyping(null);
+  send(v);
+};
+
+// ---------- uploads ----------
+async function uploadToCloud(file) {
+  if (CLOUD_NAME.startsWith("YOUR_") || UPLOAD_PRESET.startsWith("YOUR_")) throw new Error("Add your Cloudinary name and preset in index.html first.");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", UPLOAD_PRESET);
+  const r = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/auto/upload", { method: "POST", body: fd });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error && j.error.message || "Upload failed");
+  return j.secure_url;
+}
+
+async function sendFile(file) {
+  const kind = file.type.startsWith("image/") ? "image"
+             : file.type.startsWith("video/") ? "video"
+             : file.type.startsWith("audio/") ? "audio" : "file";
+  status("Uploading " + (file.name || kind) + "…");
+  try {
+    const url = await uploadToCloud(file);
+    await send("", null, { url, kind, name: file.name || "" });
+    status("");
+  } catch (e) {
+    status("Upload failed: " + e.message, true);
+  }
+}
+
+$("att").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) await sendFile(f);
+};
+
+// ---- Voice note (tap mic to start, tap again to send) ----
+let rec = null, chunks = [];
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    const r = new MediaRecorder(stream);
+    rec = r;
+    r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const type = r.mimeType || "audio/webm";
+      rec = null;
+      setTyping(null);
+      $("mic").classList.remove("on");
+      status("");
+      const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+      await sendFile(new File([new Blob(chunks, { type })], "voice-note." + ext, { type }));
+    };
+    r.start();
+    setTyping("recording");
+    $("mic").classList.add("on");
+    status("Recording… tap the mic again to send");
+  } catch (e) {
+    status("Microphone blocked. Allow microphone access and try again.", true);
+  }
+};
+
+function startCall(video) {
+  const url = "https://meet.jit.si/" + CALL_ROOM + "#config.startWithVideoMuted=" + (video ? "false" : "true");
+  window.open(url, "_blank");
+  send((video ? "🎥 Video" : "📞 Voice") + " call started. Tap to join", url);
+}
+$("aud").onclick = () => startCall(false);
+$("vid").onclick = () => startCall(true);
+
+// ---------- profile ----------
+let pendingPhoto;
+function openProfile(firstTime) {
+  const u = auth.currentUser;
+  if (!u) return;
+  const me = users[u.uid] || {};
+  pendingPhoto = undefined;
+  $("pname").value = me.name || "";
+  $("perr").textContent = firstTime ? "Add your name so your friend sees it instead of your email." : "";
+  $("perr").style.color = firstTime ? "var(--dim)" : "var(--err)";
+  setAv($("pav"), u.uid, u.email);
+  if (!me.name) $("pav").textContent = ($("pname").value || u.email).charAt(0).toUpperCase();
+  $("prof").style.display = "flex";
+}
+$("prf").onclick = () => openProfile(false);
+$("pcancel").onclick = () => { $("prof").style.display = "none"; };
+$("pchange").onclick = () => $("pfile").click();
+$("pfile").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  $("perr").style.color = "var(--dim)";
+  $("perr").textContent = "Uploading photo…";
+  try {
+    pendingPhoto = await uploadToCloud(f);
+    setAv($("pav"), auth.currentUser.uid, auth.currentUser.email, pendingPhoto);
+    $("perr").textContent = "Photo ready. Tap Save.";
+  } catch (err) {
+    $("perr").style.color = "var(--err)";
+    $("perr").textContent = "Upload failed: " + err.message;
+  }
+};
+$("psave").onclick = async () => {
+  const u = auth.currentUser;
+  const nm = $("pname").value.trim();
+  $("perr").style.color = "var(--err)";
+  if (!nm) { $("perr").textContent = "Enter your name."; return; }
+  const data = { name: nm, email: u.email };
+  if (pendingPhoto !== undefined) data.photoURL = pendingPhoto;
+  try {
+    await setDoc(doc(db, "users", u.uid), data, { merge: true });
+    $("prof").style.display = "none";
+  } catch (e) {
+    $("perr").textContent = "Could not save: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
